@@ -13,12 +13,12 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Heard Today: backyard bird visitors">
 <meta property="og:description" content="Birds heard in my San Anselmo backyard today. Each dot doubles the calls heard.">
-<meta property="og:url" content="https://bengregg.github.io/bird-visitors/">
-<meta property="og:image" content="https://bengregg.github.io/bird-visitors/og.png">
+<meta property="og:url" content="https://birds.bengregg.com/">
+<meta property="og:image" content="https://birds.bengregg.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://bengregg.github.io/bird-visitors/og.png">
+<meta name="twitter:image" content="https://birds.bengregg.com/og.png">
 <meta name="apple-mobile-web-app-title" content="Heard Today">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -118,10 +118,8 @@
 
   function dataUrl(){
     const q = params.get('data'); if (q) return q;
-    const m = location.hostname.match(/^([^.]+)\.github\.io$/);
-    const repo = location.pathname.split('/').filter(Boolean)[0];
-    if (m && repo) return 'https://raw.githubusercontent.com/' + m[1] + '/' + repo + '/main/data.json';
-    return 'data.json';
+    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return 'data.json';
+    return 'https://raw.githubusercontent.com/bengregg/bird-visitors/main/data.json';
   }
   function localArt(){
     let a = (cfg.art && cfg.art.trim()) || '/local/birds-art/';
