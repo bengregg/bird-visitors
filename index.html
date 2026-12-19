@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Birds">
+<meta name="theme-color" content="#e9e9ec">
+<title>Heard Today</title>
+<style>
+  :root{ --bg:#e9e9ec; --ink:#2b2b30; --muted:#8a8a93; --dot:#6d6d76; --seal:#b3402c; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{
+    background:var(--bg);
+    background-image:radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.55), transparent 65%);
+    color:var(--ink);
+    font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+    transition:filter 3s ease;
+  }
+  body.night{filter:brightness(.28) saturate(.6)}
+  #app{height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;
+    padding:max(4vh,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) max(2.4vh,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left))}
+  header{text-align:center;flex:0 0 auto}
+  .kicker{font-style:italic;font-size:clamp(11px,1.15vw,16px);letter-spacing:.14em;color:var(--muted)}
+  h1{font-weight:400;font-size:clamp(26px,4.2vw,58px);letter-spacing:.09em;text-transform:uppercase;margin-top:.15em;
+     text-shadow:0 1px 0 rgba(255,255,255,.7)}
+  #stage{position:relative;flex:1 1 auto;width:100%;min-height:0;margin-top:2vh}
+  .bird{position:absolute;transition:left 1.8s ease,top 1.8s ease,width 1.8s ease,height 1.8s ease,opacity 2s ease;
+    animation:appear 2.2s ease both;cursor:pointer}
+  @keyframes appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .bird img{position:absolute;left:0;top:0;display:block;filter:drop-shadow(0 2px 2px rgba(40,40,60,.22));
+    -webkit-user-drag:none;transition:width 1.8s ease,height 1.8s ease}
+  .bird .lbl{position:absolute;left:0;right:0;top:0;text-align:center;font-style:italic;color:var(--muted);white-space:nowrap}
+  .dots{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:4px;transition:top 1.8s ease}
+  .dots i{display:block;width:5px;height:5px;border-radius:50%;background:var(--dot);opacity:.75}
+  .bird.fresh .dots i{background:var(--seal);opacity:.95}
+  .nm{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;font-size:.9em;line-height:1.25;
+    opacity:0;transition:opacity .4s ease;pointer-events:none}
+  .nm em{display:block;color:var(--muted);font-size:.85em}
+  body.names .nm,.bird.show .nm{opacity:1}
+  footer{flex:0 0 auto;text-align:center;font-style:italic;color:var(--muted);font-size:clamp(11px,1.05vw,15px);letter-spacing:.06em;line-height:1.6}
+  #msg{position:fixed;left:50%;top:55%;transform:translate(-50%,-50%);text-align:center;color:var(--muted);font-style:italic;font-size:clamp(16px,2vw,28px);display:none}
+  #err{position:fixed;bottom:.5vh;left:0;right:0;text-align:center;font-size:12px;color:var(--seal);display:none}
+  #gear{position:fixed;right:10px;bottom:6px;background:none;border:0;font-size:20px;color:var(--muted);opacity:.2;padding:8px}
+  dialog{border:1px solid #cfcfd6;background:#f6f6f8;color:var(--ink);padding:22px 24px;border-radius:6px;font-family:inherit;max-width:min(560px,92vw)}
+  dialog::backdrop{background:rgba(0,0,0,.35)}
+  dialog h2{font-weight:400;font-size:20px;margin-bottom:12px}
+  dialog label{display:block;margin:12px 0 4px;font-size:13px;color:var(--muted);letter-spacing:.05em}
+  dialog input[type=text],dialog input[type=number]{width:100%;padding:9px;font:inherit;font-size:16px;border:1px solid #cfcfd6;background:#fff;border-radius:4px}
+  dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+  dialog button{font:inherit;padding:9px 16px;border:1px solid #cfcfd6;background:var(--bg);border-radius:4px}
+  dialog button[value=save]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  dialog small{display:block;margin-top:4px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="kicker">Visitors</div>
+    <h1>Heard today</h1>
+  </header>
+  <div id="stage"></div>
+  <footer><div id="meta"></div><div>each dot doubles the calls heard</div></footer>
+</div>
+<div id="msg"></div>
+<div id="err"></div>
+
+
+
+
+<script>
+(function(){
+  // ---------- config ----------
+  const store = {
+    get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+    set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  };
+  const DEFAULTS = { base:'', hide:'Trumpeter Swan', min:2, refresh:120, night:false, names:false, art:'', perch:0.9, demo:false };
+  const params = new URLSearchParams(location.search);
+  let cfg = Object.assign({}, DEFAULTS, store.get('birds.pub.cfg') || {});
+  if (params.get('demo')==='1') cfg.demo = true;
+  if (params.get('api')) cfg.base = params.get('api');
+  if (params.get('art')) cfg.art = params.get('art');
+
+  const GH = 'https://raw.githubusercontent.com/adamoberley/HABirdDashboard/HEAD/avian/assets/illustrations/';
+  // BirdNET names that the illustration set files under an older/newer scientific name
+  const ALIAS = {"acanthis-cabaret":"acanthis-flammea","accipiter-cirrocephalus":"tachyspiza-cirrocephala","accipiter-fasciatus":"tachyspiza-fasciata","accipiter-novaehollandiae":"tachyspiza-novaehollandiae","cacomantis-pallidus":"heteroscenes-pallidus","calyptorhynchus-funereus":"zanda-funerea","calyptorhynchus-latirostris":"zanda-latirostris","charadrius-leschenaultii":"anarhynchus-leschenaultii","chrysococcyx-basalis":"chalcites-basalis","chrysococcyx-lucidus":"chalcites-lucidus","chrysococcyx-osculans":"chalcites-osculans","cracticus-quoyi":"melloria-quoyi","ixobrychus-dubius":"botaurus-dubius","ixobrychus-flavicollis":"botaurus-flavicollis","mirafra-cantillans":"mirafra-javanica","orocharis-saltator":"hapithus-saltator","parvipsitta-pusilla":"psitteuteles-pusillus","ptilinopus-magnificus":"megaloprepia-magnifica","sericornis-citreogularis":"neosericornis-citreogularis","streptopelia-chinensis":"spilopelia-chinensis","streptopelia-senegalensis":"spilopelia-senegalensis","tregellasia-capito":"eopsaltria-capito","corthylio-calendula":"regulus-calendula","leiothlypis-ruficapilla":"oreothlypis-ruficapilla"};
+
+  const $ = s => document.querySelector(s);
+  const stage = $('#stage'), meta = $('#meta'), msg = $('#msg'), errEl = $('#err');
+  const tiles = new Map();
+  let data = [], timer = null, lastOk = null, renderId = 0, dataTime = null;
+  const NOT_BIRD = /^(human|engine|gun|fireworks|siren|dog|power tools|environmental|noise|cat\b)/i;
+  document.body.classList.toggle('names', !!cfg.names);
+
+  function apiBase(){
+    if (cfg.base && cfg.base.trim()) return cfg.base.trim().replace(/\/+$/,'');
+    return location.protocol + '//' + (location.hostname || 'homeassistant.local') + ':8080';
+  }
+
+  function dataUrl(){
+    const q = params.get('data'); if (q) return q;
+    const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+    const repo = location.pathname.split('/').filter(Boolean)[0];
+    if (m && repo) return 'https://raw.githubusercontent.com/' + m[1] + '/' + repo + '/main/data.json';
+    return 'data.json';
+  }
+  function localArt(){
+    let a = (cfg.art && cfg.art.trim()) || '/local/birds-art/';
+    if (!/^https?:/.test(a)) a = (location.origin && location.origin !== 'null' ? location.origin : '') + a;
+    return a.replace(/\/*$/,'/');
+  }
+
+  // ---------- demo data ----------
+  function demoData(){
+    const rows = [
+      ['Oak Titmouse','Baeolophus inornatus',310,0.99],['Chestnut-backed Chickadee','Poecile rufescens',85,0.99],
+      ["Anna's Hummingbird",'Calypte anna',77,0.95],['American Crow','Corvus brachyrhynchos',44,0.92],
+      ['Cedar Waxwing','Bombycilla cedrorum',42,0.97],['Dark-eyed Junco','Junco hyemalis',26,0.99],
+      ['Bushtit','Psaltriparus minimus',24,0.8],['Ruby-crowned Kinglet','Corthylio calendula',23,0.97],
+      ['Northern Flicker','Colaptes auratus',22,0.97],['House Finch','Haemorhous mexicanus',21,0.92],
+      ['Pine Siskin','Spinus pinus',11,0.96],['Downy Woodpecker','Dryobates pubescens',11,0.98],
+      ['Yellow-rumped Warbler','Setophaga coronata',7,0.99],['Pygmy Nuthatch','Sitta pygmaea',3,0.7]
+    ];
+    const now = new Date(), hh = n => String(n).padStart(2,'0');
+    return rows.map((r,i)=>{
+      const t = new Date(now.getTime() - (i*i*9+i*14+4)*60000);
+      return { common_name:r[0], scientific_name:r[1], species_code:r[1].replace(/\W/g,'').toLowerCase(), count:r[2],
+               max_confidence:r[3], latest_heard:hh(t.getHours())+':'+hh(t.getMinutes())+':00', first_heard:'07:10:00' };
+    });
+  }
+
+  // ---------- illustrations: local copy first, online copy as fallback ----------
+  const artCache = new Map();
+  function tryLoad(url){
+    return new Promise(res => { const im = new Image(); im.onload = () => res({url, w:im.naturalWidth, h:im.naturalHeight}); im.onerror = () => res(null); im.src = url; });
+  }
+  function slugOf(s){
+    const k = String(s.scientific_name||'').toLowerCase().trim().replace(/[^a-z]+/g,'-').replace(/^-|-$/g,'');
+    return ALIAS[k] || k;
+  }
+  function getArt(slug, flying){
+    const key = slug + (flying ? ':f' : ':p');
+    if (artCache.has(key)) return artCache.get(key);
+    const p = (async () => {
+      const names = flying ? [slug+'-2', slug] : [slug, slug+'-2'];
+      for (const n of names) for (const b of [GH]){ const r = await tryLoad(b + n + '.png'); if (r) return r; }
+      return null;
+    })();
+    artCache.set(key, p);
+    p.then(r => { if (!r) setTimeout(() => artCache.delete(key), 600000); });   // retry misses after 10 min
+    return p;
+  }
+
+  // ---------- helpers ----------
+  function minutesAgo(hms){
+    if (!hms) return 9999;
+    const p = hms.split(':').map(Number), now = new Date(), t = new Date();
+    t.setHours(p[0]||0, p[1]||0, p[2]||0, 0);
+    return Math.max(0, (now - t)/60000);
+  }
+  function clock(hms){
+    if (!hms) return '';
+    const p = hms.split(':').map(Number), h = p[0]||0;
+    return (h%12||12)+':'+String(p[1]||0).padStart(2,'0')+(h<12?' am':' pm');
+  }
+  function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+  function hideSet(){ return new Set((cfg.hide||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean)); }
+  const DOTS_H = 16;
+
+  // ---------- packing: biggest bird in the middle, the rest nested around it ----------
+  function pack(items, W, H){
+    const insetX = W*0.05, insetY = H*0.03;
+    const bx0 = insetX, bx1 = W-insetX, by0 = insetY, by1 = H-insetY;
+    const maxC = items[0].s.count;
+    const ax = Math.min(2.0, Math.max(1, (bx1-bx0)/(by1-by0)));
+    for (let Lmax = Math.min(W,H)*0.40, tries=0; tries < 70; Lmax *= 0.94, tries++){
+      const placed = [];
+      let ok = true;
+      for (const it of items){
+        const L = Math.max(Lmax*0.34, Lmax*Math.pow(it.s.count/maxC, 0.3));
+        let w, h;
+        if (it.art){ const a = it.art.w/it.art.h; if (a >= 1){ w = L; h = L/a; } else { h = L; w = L*a; } }
+        else { w = 120; h = 22; }
+        const extra = DOTS_H + (cfg.names ? 30 : 0);
+        const rw = w, rh = h + extra, gap = 5 + Lmax*0.025;
+        let spot = null;
+        for (let t=0; t<6000; t++){
+          const th = t*0.31, rho = t*1.4;
+          const cx = (W/2) + rho*Math.cos(th)*ax, cy = (H/2) + rho*Math.sin(th);
+          const x = cx - rw/2, y = cy - rh/2;
+          if (x < bx0 || x+rw > bx1 || y < by0 || y+rh > by1){ if (rho > Math.max(W,H)) break; continue; }
+          let hit = false;
+          for (const p of placed){
+            if (x < p.x+p.rw+gap && x+rw+gap > p.x && y < p.y+p.rh+gap && y+rh+gap > p.y){ hit = true; break; }
+          }
+          if (!hit){ spot = {x,y}; break; }
+        }
+        if (!spot){ ok = false; break; }
+        placed.push({it, w, h, rw, rh, x:spot.x, y:spot.y});
+      }
+      if (ok){
+        let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+        placed.forEach(p=>{ x0=Math.min(x0,p.x); x1=Math.max(x1,p.x+p.rw); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y+p.rh); });
+        const dx = W/2 - (x0+x1)/2, dy = H/2 - (y0+y1)/2;
+        placed.forEach(p=>{ p.x += dx; p.y += dy; });
+        return placed;
+      }
+    }
+    return [];
+  }
+
+  // ---------- render ----------
+  async function render(){
+    const myId = ++renderId;
+    const hidden = hideSet();
+    const list = data
+      .filter(s => s.count >= cfg.min && !hidden.has(String(s.common_name).toLowerCase()))
+      .sort((a,b)=>b.count-a.count);
+    const total = list.reduce((a,b)=>a+b.count,0);
+    meta.textContent = list.length + ' species · ' + total + ' calls · ' + (dataTime || new Date()).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+
+    if (!list.length){
+      msg.style.display = 'block';
+      msg.textContent = !lastOk ? (errEl.style.display === 'block' ? 'Looking for BirdNET-Go…' : 'Waiting for the first bird…') : 'Quiet so far today.';
+      for (const [k,el] of tiles){ el.remove(); tiles.delete(k); }
+      return;
+    }
+    msg.style.display = 'none';
+
+    const items = await Promise.all(list.map(async s => {
+      const flying = !((s.max_confidence||0) >= cfg.perch);
+      const art = await getArt(slugOf(s), flying);
+      return { s, art, flying };
+    }));
+    if (myId !== renderId) return;          // a newer render started while pictures loaded
+
+    const W = stage.clientWidth, H = stage.clientHeight;
+    const placed = pack(items, W, H);
+    const seen = new Set();
+    const fs = Math.max(11, Math.min(18, Math.min(W,H)*0.022));
+
+    placed.forEach(p => {
+      const s = p.it.s, key = s.species_code || s.scientific_name;
+      seen.add(key);
+      let el = tiles.get(key);
+      if (!el){
+        el = document.createElement('div');
+        el.className = 'bird';
+        el.innerHTML = '<img alt=""><div class="lbl"></div><div class="dots"></div><div class="nm"></div>';
+        el.addEventListener('click', () => { el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('show'), 8000); });
+        stage.appendChild(el);
+        tiles.set(key, el);
+      }
+      el.style.left = p.x+'px'; el.style.top = p.y+'px'; el.style.width = p.rw+'px'; el.style.height = p.rh+'px';
+      el.style.fontSize = fs+'px';
+      const img = el.querySelector('img'), lbl = el.querySelector('.lbl');
+      if (p.it.art){
+        if (img.getAttribute('src') !== p.it.art.url) img.src = p.it.art.url;
+        img.style.display = 'block'; lbl.style.display = 'none';
+        img.style.width = p.w+'px'; img.style.height = p.h+'px';
+      } else {
+        img.style.display = 'none'; lbl.style.display = 'block'; lbl.textContent = s.common_name;
+      }
+      const dotsEl = el.querySelector('.dots');
+      dotsEl.style.top = p.h + 6 + 'px';
+      const n = Math.min(11, 1 + Math.floor(Math.log2(Math.max(1, s.count))));
+      dotsEl.innerHTML = '<i></i>'.repeat(n);
+      const nm = el.querySelector('.nm');
+      nm.style.top = p.h + DOTS_H + 4 + 'px';
+      nm.innerHTML = esc(s.common_name) + '<em>' + s.count + ' · last heard ' + esc(clock(s.latest_heard)) + '</em>';
+      const mins = minutesAgo(s.latest_heard), fade = Math.min(1, mins/240);
+      el.style.opacity = (1 - fade*0.5).toFixed(2);
+      el.classList.toggle('fresh', mins <= 10);
+    });
+    for (const [k,el] of tiles){ if (!seen.has(k)){ el.remove(); tiles.delete(k); } }
+  }
+
+  // ---------- data ----------
+  async function load(){
+    try{
+      let j;
+      if (cfg.demo){ j = demoData(); }
+      else {
+        const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), 12000);
+        const r = await fetch(dataUrl() + (dataUrl().includes('?') ? '&' : '?') + 't=' + Math.floor(Date.now()/60000), {signal: ctl.signal, cache:'no-store'});
+        dataTime = null;
+        clearTimeout(to);
+        if (!r.ok) throw new Error('HTTP '+r.status);
+        j = await r.json();
+        if (j && !Array.isArray(j) && Array.isArray(j.species)){ dataTime = j.updated ? new Date(j.updated) : null; j = j.species; }
+        if (!Array.isArray(j)) throw new Error('unexpected response');
+        j = j.filter(x => !NOT_BIRD.test(String(x.common_name||'')));
+      }
+      data = j; lastOk = Date.now(); errEl.style.display = 'none';
+    }catch(e){
+      errEl.textContent = 'Waiting for the latest data…';
+      errEl.style.display = 'block';
+    }
+    render();
+    const h = new Date().getHours();
+    document.body.classList.toggle('night', !!cfg.night && (h >= 22 || h < 6));
+  }
+  function start(){ clearInterval(timer); load(); timer = setInterval(load, Math.max(15, cfg.refresh)*1000); }
+
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 250); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+  if ('wakeLock' in navigator){
+    const lock = () => navigator.wakeLock.request('screen').catch(()=>{});
+    lock(); document.addEventListener('visibilitychange', () => { if (!document.hidden) lock(); });
+  }
+  start();
+})();
+</script>
+</body>
+</html>
