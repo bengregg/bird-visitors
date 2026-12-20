@@ -7,5 +7,14 @@
   "conf": 0.94,
   "ts": "2026-12-20T08:55:36",
   "name": "Northern Flicker"
+ },
+ "baeolophus-inornatus": {
+  "file": "calls/baeolophus-inornatus.mp3",
+  "id": "Dec 20",
+  "recordist": "heard in my yard",
+  "lic": "100% confidence",
+  "conf": 1.0,
+  "ts": "2026-12-20T10:17:10",
+  "name": "Oak Titmouse"
  }
 }
