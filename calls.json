@@ -79,5 +79,14 @@
   "conf": 1.0,
   "ts": "2026-12-20T10:10:19",
   "name": "Chestnut-backed Chickadee"
+ },
+ "psaltriparus-minimus": {
+  "file": "calls/psaltriparus-minimus.mp3",
+  "id": "Dec 20",
+  "recordist": "heard in my yard",
+  "lic": "98% confidence",
+  "conf": 0.98,
+  "ts": "2026-12-20T10:19:57",
+  "name": "Bushtit"
  }
 }
