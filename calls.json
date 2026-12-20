@@ -52,5 +52,14 @@
   "conf": 0.96,
   "ts": "2026-12-20T07:03:24",
   "name": "American Crow"
+ },
+ "hesperiphona-vespertina": {
+  "file": "calls/hesperiphona-vespertina.mp3",
+  "id": "Dec 20",
+  "recordist": "heard in my yard",
+  "lic": "95% confidence",
+  "conf": 0.95,
+  "ts": "2026-12-20T09:19:11",
+  "name": "Evening Grosbeak"
  }
 }
