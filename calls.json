@@ -16,5 +16,14 @@
   "conf": 1.0,
   "ts": "2026-12-20T10:17:10",
   "name": "Oak Titmouse"
+ },
+ "bombycilla-cedrorum": {
+  "file": "calls/bombycilla-cedrorum.mp3",
+  "id": "Dec 20",
+  "recordist": "heard in my yard",
+  "lic": "93% confidence",
+  "conf": 0.93,
+  "ts": "2026-12-20T07:57:38",
+  "name": "Cedar Waxwing"
  }
 }
