@@ -114,6 +114,13 @@
     'spinus-psaltria': 'Lesser Goldfinch: plate has black over the whole face; the real bird has only a black cap'
   };
 
+  // Our own replacement plates live in an art/ folder next to this page (public repo, or /config/www on the Pi),
+  // so the same index.html works in both places. File names: <slug>.png (perched), <slug>-2.png (flying).
+  // List a slug here once its plate is in art/. Own plates win over the HABirdDashboard set and the NO_ART blocklist.
+  const OWN = new Set(['aphelocoma-californica','colaptes-auratus','spinus-psaltria']);
+  // Looks in art/ first. The second folder is only a fallback in case the upload landed in a subfolder.
+  const OWN_BASES = ['art/', 'bird-art-upload/art/'].map(b => new URL(b, location.href).href);
+
   const $ = s => document.querySelector(s);
   const stage = $('#stage'), meta = $('#meta'), msg = $('#msg'), errEl = $('#err');
   const tiles = new Map();
@@ -168,8 +175,12 @@
   function getArt(slug, flying){
     const key = slug + (flying ? ':f' : ':p');
     if (artCache.has(key)) return artCache.get(key);
-    if (NO_ART[slug]){ const z = Promise.resolve(null); artCache.set(key, z); return z; }
+    if (NO_ART[slug] && !OWN.has(slug)){ const z = Promise.resolve(null); artCache.set(key, z); return z; }
     const p = (async () => {
+      if (OWN.has(slug)){
+        for (const b of OWN_BASES) for (const n of (flying ? [slug+'-2', slug] : [slug, slug+'-2'])){ const r = await tryLoad(b + n + '.png'); if (r) return r; }
+      }
+      if (NO_ART[slug]) return null;
       const names = flying ? [slug+'-2', slug] : [slug, slug+'-2'];
       for (const n of names) for (const b of [GH]){ const r = await tryLoad(b + n + '.png'); if (r) return r; }
       return null;
