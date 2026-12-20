@@ -97,5 +97,14 @@
   "conf": 0.98,
   "ts": "2026-12-20T07:31:01",
   "name": "Pine Siskin"
+ },
+ "spinus-psaltria": {
+  "file": "calls/spinus-psaltria.mp3",
+  "id": "Dec 20",
+  "recordist": "heard in my yard",
+  "lic": "94% confidence",
+  "conf": 0.94,
+  "ts": "2026-12-20T08:12:36",
+  "name": "Lesser Goldfinch"
  }
 }
