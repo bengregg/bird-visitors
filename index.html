@@ -57,6 +57,8 @@
     opacity:0;transition:opacity .4s ease;pointer-events:none}
   .nm em{display:block;color:var(--muted);font-size:.85em}
   body.names .nm,.bird.show .nm{opacity:1}
+  .nm em.cr{font-size:.78em;opacity:.8}
+  .bird.playing img{filter:drop-shadow(0 0 7px rgba(176,64,48,.45)) drop-shadow(0 2px 2px rgba(40,40,60,.22))}
   footer{flex:0 0 auto;text-align:center;font-style:italic;color:var(--muted);font-size:clamp(11px,1.05vw,15px);letter-spacing:.06em;line-height:1.6}
   #msg{position:fixed;left:50%;top:55%;transform:translate(-50%,-50%);text-align:center;color:var(--muted);font-style:italic;font-size:clamp(16px,2vw,28px);display:none}
   #err{position:fixed;bottom:.5vh;left:0;right:0;text-align:center;font-size:12px;color:var(--seal);display:none}
@@ -168,6 +170,36 @@
   function tryLoad(url){
     return new Promise(res => { const im = new Image(); im.onload = () => res({url, w:im.naturalWidth, h:im.naturalHeight}); im.onerror = () => res(null); im.src = url; });
   }
+  // ---------- reference calls (tap a bird to hear a typical call) ----------
+  // calls.json is written by fetch_calls.py: { "<scientific-name-slug>": {file, id, recordist, lic, url}, ... }
+  let CALLS = {}, callAudio = null, callTimer = null;
+  const CALL_SECONDS = 8;
+  function plainSlug(s){ return String(s.scientific_name||'').toLowerCase().trim().replace(/[^a-z]+/g,'-').replace(/^-|-$/g,''); }
+  async function loadCalls(){
+    try{ const r = await fetch(new URL('calls.json', location.href).href, {cache:'no-cache'}); if (r.ok) CALLS = await r.json(); }catch(e){}
+  }
+  function stopCall(){
+    clearTimeout(callTimer);
+    if (callAudio){ try{ callAudio.pause(); }catch(e){} callAudio = null; }
+    document.querySelectorAll('.bird.playing').forEach(e => e.classList.remove('playing'));
+  }
+  function playCall(el){
+    const c = CALLS[el.dataset.call]; if (!c) return;
+    const wasPlaying = el.classList.contains('playing');
+    stopCall();
+    if (wasPlaying) return;                       // second tap stops it
+    const a = new Audio(new URL(c.file, location.href).href);
+    a.volume = 0.8;
+    callAudio = a;
+    a.addEventListener('ended', stopCall);
+    a.play().then(() => { el.classList.add('playing'); callTimer = setTimeout(stopCall, CALL_SECONDS*1000); })
+            .catch(() => { stopCall(); });
+  }
+  function callCredit(slug){
+    const c = CALLS[slug]; if (!c) return '';
+    return '<em class="cr">♪ ' + esc(c.recordist||'unknown') + ' · ' + esc(c.id||'') + (c.lic ? ' · ' + esc(c.lic) : '') + '</em>';
+  }
+
   function slugOf(s){
     const k = String(s.scientific_name||'').toLowerCase().trim().replace(/[^a-z]+/g,'-').replace(/^-|-$/g,'');
     return ALIAS[k] || k;
@@ -286,7 +318,7 @@
         el = document.createElement('div');
         el.className = 'bird';
         el.innerHTML = '<img alt=""><div class="lbl"></div><div class="dots"></div><div class="nm"></div>';
-        el.addEventListener('click', () => { el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('show'), 8000); });
+        el.addEventListener('click', () => { el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('show'), 8000); playCall(el); });
         stage.appendChild(el);
         tiles.set(key, el);
       }
@@ -304,9 +336,10 @@
       dotsEl.style.top = p.h + 6 + 'px';
       const n = Math.min(11, 1 + Math.floor(Math.log2(Math.max(1, s.count))));
       dotsEl.innerHTML = '<i></i>'.repeat(n);
+      el.dataset.call = plainSlug(s);
       const nm = el.querySelector('.nm');
       nm.style.top = p.h + DOTS_H + 4 + 'px';
-      nm.innerHTML = esc(s.common_name) + '<em>' + s.count + ' · last heard ' + esc(clock(s.latest_heard)) + '</em>';
+      nm.innerHTML = esc(s.common_name) + '<em>' + s.count + ' · last heard ' + esc(clock(s.latest_heard)) + '</em>' + callCredit(plainSlug(s));
       const mins = minutesAgo(s.latest_heard), fade = Math.min(1, mins/240);
       el.style.opacity = (1 - fade*0.5).toFixed(2);
       el.classList.toggle('fresh', mins <= 10);
@@ -339,7 +372,7 @@
     const h = new Date().getHours();
     document.body.classList.toggle('night', !!cfg.night && (h >= 22 || h < 6));
   }
-  function start(){ clearInterval(timer); load(); timer = setInterval(load, Math.max(15, cfg.refresh)*1000); }
+  function start(){ clearInterval(timer); loadCalls().then(load); timer = setInterval(load, Math.max(15, cfg.refresh)*1000); }
 
   let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 250); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
