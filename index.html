@@ -49,6 +49,7 @@
   .bird img{position:absolute;left:0;top:0;display:block;filter:drop-shadow(0 2px 2px rgba(40,40,60,.22));
     -webkit-user-drag:none;transition:width 1.8s ease,height 1.8s ease}
   .bird .lbl{position:absolute;left:0;right:0;top:0;text-align:center;font-style:italic;color:var(--muted);white-space:nowrap}
+  .bird .lbl small{display:block;font-size:.78em;opacity:.7;letter-spacing:.04em}
   .dots{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:4px;transition:top 1.8s ease}
   .dots i{display:block;width:5px;height:5px;border-radius:50%;background:var(--dot);opacity:.75}
   .bird.fresh .dots i{background:var(--seal);opacity:.95}
@@ -102,7 +103,16 @@
 
   const GH = 'https://raw.githubusercontent.com/adamoberley/HABirdDashboard/HEAD/avian/assets/illustrations/';
   // BirdNET names that the illustration set files under an older/newer scientific name
-  const ALIAS = {"acanthis-cabaret":"acanthis-flammea","accipiter-cirrocephalus":"tachyspiza-cirrocephala","accipiter-fasciatus":"tachyspiza-fasciata","accipiter-novaehollandiae":"tachyspiza-novaehollandiae","cacomantis-pallidus":"heteroscenes-pallidus","calyptorhynchus-funereus":"zanda-funerea","calyptorhynchus-latirostris":"zanda-latirostris","charadrius-leschenaultii":"anarhynchus-leschenaultii","chrysococcyx-basalis":"chalcites-basalis","chrysococcyx-lucidus":"chalcites-lucidus","chrysococcyx-osculans":"chalcites-osculans","cracticus-quoyi":"melloria-quoyi","ixobrychus-dubius":"botaurus-dubius","ixobrychus-flavicollis":"botaurus-flavicollis","mirafra-cantillans":"mirafra-javanica","orocharis-saltator":"hapithus-saltator","parvipsitta-pusilla":"psitteuteles-pusillus","ptilinopus-magnificus":"megaloprepia-magnifica","sericornis-citreogularis":"neosericornis-citreogularis","streptopelia-chinensis":"spilopelia-chinensis","streptopelia-senegalensis":"spilopelia-senegalensis","tregellasia-capito":"eopsaltria-capito","corthylio-calendula":"regulus-calendula","leiothlypis-ruficapilla":"oreothlypis-ruficapilla"};
+  const ALIAS = {"accipiter-cirrocephalus":"tachyspiza-cirrocephala","accipiter-fasciatus":"tachyspiza-fasciata","accipiter-novaehollandiae":"tachyspiza-novaehollandiae","cacomantis-pallidus":"heteroscenes-pallidus","calyptorhynchus-funereus":"zanda-funerea","calyptorhynchus-latirostris":"zanda-latirostris","charadrius-leschenaultii":"anarhynchus-leschenaultii","chrysococcyx-basalis":"chalcites-basalis","chrysococcyx-lucidus":"chalcites-lucidus","chrysococcyx-osculans":"chalcites-osculans","cracticus-quoyi":"melloria-quoyi","ixobrychus-dubius":"botaurus-dubius","ixobrychus-flavicollis":"botaurus-flavicollis","orocharis-saltator":"hapithus-saltator","parvipsitta-pusilla":"psitteuteles-pusillus","ptilinopus-magnificus":"megaloprepia-magnifica","sericornis-citreogularis":"neosericornis-citreogularis","streptopelia-chinensis":"spilopelia-chinensis","streptopelia-senegalensis":"spilopelia-senegalensis","tregellasia-capito":"eopsaltria-capito","corthylio-calendula":"regulus-calendula","leiothlypis-ruficapilla":"oreothlypis-ruficapilla"};
+
+  // Plates in the illustration set that are known to be wrong for our birds. Keyed by scientific name
+  // (the same slug the art files use). These show a "no art yet" placeholder instead. Delete an entry
+  // once a corrected plate is in place.
+  const NO_ART = {
+    'aphelocoma-californica': 'California Scrub-Jay: the plate is a Blue Jay (crest, black necklace)',
+    'colaptes-auratus': 'Northern Flicker: plate is the eastern yellow-shafted form; Marin has the red-shafted form',
+    'spinus-psaltria': 'Lesser Goldfinch: plate has black over the whole face; the real bird has only a black cap'
+  };
 
   const $ = s => document.querySelector(s);
   const stage = $('#stage'), meta = $('#meta'), msg = $('#msg'), errEl = $('#err');
@@ -158,6 +168,7 @@
   function getArt(slug, flying){
     const key = slug + (flying ? ':f' : ':p');
     if (artCache.has(key)) return artCache.get(key);
+    if (NO_ART[slug]){ const z = Promise.resolve(null); artCache.set(key, z); return z; }
     const p = (async () => {
       const names = flying ? [slug+'-2', slug] : [slug, slug+'-2'];
       for (const n of names) for (const b of [GH]){ const r = await tryLoad(b + n + '.png'); if (r) return r; }
@@ -197,7 +208,7 @@
         const L = Math.max(Lmax*0.34, Lmax*Math.pow(it.s.count/maxC, 0.3));
         let w, h;
         if (it.art){ const a = it.art.w/it.art.h; if (a >= 1){ w = L; h = L/a; } else { h = L; w = L*a; } }
-        else { w = 120; h = 22; }
+        else { w = 130; h = 38; }
         const extra = DOTS_H + (cfg.names ? 30 : 0);
         const rw = w, rh = h + extra, gap = 5 + Lmax*0.025;
         let spot = null;
@@ -276,7 +287,7 @@
         img.style.display = 'block'; lbl.style.display = 'none';
         img.style.width = p.w+'px'; img.style.height = p.h+'px';
       } else {
-        img.style.display = 'none'; lbl.style.display = 'block'; lbl.textContent = s.common_name;
+        img.style.display = 'none'; lbl.style.display = 'block'; lbl.innerHTML = esc(s.common_name) + '<small>no art yet</small>';
       }
       const dotsEl = el.querySelector('.dots');
       dotsEl.style.top = p.h + 6 + 'px';
