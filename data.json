@@ -1,2 +1,2 @@
-{"updated":"2026-12-23T08:30:00Z","species":[]
+{"updated":"2026-12-23T08:40:00Z","species":[{"scientific_name":"Tyto alba","common_name":"Barn Owl","species_code":"brnowl","count":1,"hourly_counts":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"high_confidence":true,"max_confidence":0.92,"first_heard":"00:33:31","latest_heard":"00:33:31","thumbnail_url":"/api/v2/media/image/Tyto%20alba","days_since_first_seen":8,"days_since_last_seen":1,"days_this_year":8,"days_this_season":2,"current_season":"winter"}]
 }
