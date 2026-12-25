@@ -72,7 +72,10 @@
   dialog button{font:inherit;padding:9px 16px;border:1px solid #cfcfd6;background:var(--bg);border-radius:4px}
   dialog button[value=save]{background:var(--ink);color:#fff;border-color:var(--ink)}
   dialog small{display:block;margin-top:4px;color:var(--muted);font-size:12px}
+  /* Home Assistant wall view (index.html?wall): flat background to match the dashboard */
+  html.wall, html.wall body{background-image:none}
 </style>
+<script>if(new URLSearchParams(location.search).has('wall'))document.documentElement.classList.add('wall')</script>
 </head>
 <body>
 <div id="app">
