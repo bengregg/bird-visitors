@@ -1,2 +1,2 @@
-{"updated":"2026-12-26T08:10:00Z","species":[]
+{"updated":"2026-12-26T08:20:00Z","species":[{"scientific_name":"Glaucidium gnoma","common_name":"Northern Pygmy-Owl","species_code":"nopowl","count":1,"hourly_counts":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"high_confidence":false,"max_confidence":0.79,"first_heard":"00:11:21","latest_heard":"00:11:21","thumbnail_url":"/api/v2/media/image/Glaucidium%20gnoma","days_since_first_seen":11,"days_since_last_seen":2,"days_this_year":11,"days_this_season":4,"current_season":"winter"}]
 }
